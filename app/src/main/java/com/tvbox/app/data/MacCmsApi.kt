@@ -30,11 +30,10 @@ object MacCmsNetwork {
         explicitNulls = false
     }
 
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(20, TimeUnit.SECONDS)
-        .writeTimeout(20, TimeUnit.SECONDS)
-        .build()
+    private val client = LenientHttpClient.create(
+        connectTimeoutMs = 15_000,
+        readTimeoutMs = 20_000,
+    )
 
     private val apis = mutableMapOf<String, MacCmsApi>()
 

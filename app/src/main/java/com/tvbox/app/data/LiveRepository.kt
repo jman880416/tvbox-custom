@@ -17,10 +17,10 @@ interface LiveRepository {
 class DefaultLiveRepository(
     private val sourceUrls: List<String> = LIVE_SOURCE_URLS,
 ) : LiveRepository {
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(20, TimeUnit.SECONDS)
-        .build()
+    private val client = LenientHttpClient.create(
+        connectTimeoutMs = 15_000,
+        readTimeoutMs = 20_000,
+    )
 
     override suspend fun getChannels(): List<LiveChannel> = withContext(Dispatchers.IO) {
         var lastError: Throwable? = null

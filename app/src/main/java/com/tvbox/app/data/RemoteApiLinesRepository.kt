@@ -23,10 +23,10 @@ data class RemoteApiLinesResponse(
 )
 
 class RemoteApiLinesRepository {
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(15, TimeUnit.SECONDS)
-        .build()
+    private val client = LenientHttpClient.create(
+        connectTimeoutMs = 10_000,
+        readTimeoutMs = 15_000,
+    )
     private val json = Json { ignoreUnknownKeys = true }
 
     suspend fun fetch(): List<ApiLine> = withContext(Dispatchers.IO) {
