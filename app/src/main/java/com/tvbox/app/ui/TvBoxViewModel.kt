@@ -17,6 +17,7 @@ import com.tvbox.app.data.HistoryRepository
 import com.tvbox.app.data.LiveRepository
 import com.tvbox.app.data.MovieRepository
 import com.tvbox.app.data.PlaybackHealthRepository
+import com.tvbox.app.data.RemoteApiLinesRepository
 import com.tvbox.app.data.DefaultPlatformLiveRepository
 import com.tvbox.app.data.PlatformLiveRepository
 import com.tvbox.app.data.PlatformLiveFavoritesRepository
@@ -58,6 +59,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 enum class TvScreen {
     Home,
@@ -260,6 +262,22 @@ class TvBoxViewModel(
                 )
             }
             loadHistory()
+            // 从专属 GitHub 仓库拉取最新点播源，失效时静默回退到内置列表
+            val remoteLines = withTimeoutOrNull(12_000) { RemoteApiLinesRepository().fetch() }
+                .orEmpty()
+            if (remoteLines.isNotEmpty() && repository.refreshBuiltInApiLines(remoteLines)) {
+                val refreshedLines = repository.apiLines
+                val refreshedSelected = settings.homeApiLineId
+                    .takeIf { id -> refreshedLines.any { it.id == id } }
+                    ?: refreshedLines.firstOrNull()?.id.orEmpty()
+                _state.update {
+                    it.copy(
+                        apiLines = refreshedLines,
+                        selectedApiLineId = refreshedSelected,
+                        appSettings = it.appSettings.copy(homeApiLineId = refreshedSelected),
+                    )
+                }
+            }
             refreshHome()
             if (normalizedSettings.checkUpdatesOnStartup) {
                 checkForAppUpdate()

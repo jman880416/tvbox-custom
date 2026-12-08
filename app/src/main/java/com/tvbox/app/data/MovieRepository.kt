@@ -36,6 +36,7 @@ data class MovieDetailUpdate(
 interface MovieRepository {
     val apiLines: List<ApiLine>
     fun updateCustomApiLines(customApiLines: List<ApiLine>)
+    suspend fun refreshBuiltInApiLines(remoteLines: List<ApiLine>): Boolean
     suspend fun getCategories(apiLineId: String): List<Category>
     suspend fun getMovies(apiLineId: String, page: Int, typeId: Int? = null, keyword: String? = null): PagedMovies
     suspend fun getMoviesByTypeIds(apiLineId: String, page: Int, typeIds: List<Int>): PagedMovies
@@ -55,10 +56,11 @@ interface MovieRepository {
 }
 
 class DefaultMovieRepository(
-    private val builtInApiLines: List<ApiLine> = ApiLines.defaults,
+    private val builtInApiLinesInitial: List<ApiLine> = ApiLines.defaults,
     private val apiFactory: (String) -> MacCmsApi = MacCmsNetwork::api,
     private val nowMs: () -> Long = System::currentTimeMillis,
 ) : MovieRepository {
+    private var builtInApiLines: List<ApiLine> = builtInApiLinesInitial
     private var customApiLines: List<ApiLine> = emptyList()
     private val categoriesCache = TimedLruCache<List<Category>>(maxEntries = 24)
     private val moviesCache = TimedLruCache<PagedMovies>(maxEntries = 80)
@@ -72,6 +74,17 @@ class DefaultMovieRepository(
         this.customApiLines = customApiLines
             .filter { it.id.isNotBlank() && it.name.isNotBlank() && it.baseUrls.isNotEmpty() }
             .distinctBy { it.id }
+    }
+
+    override suspend fun refreshBuiltInApiLines(remoteLines: List<ApiLine>): Boolean {
+        if (remoteLines.isEmpty()) return false
+        builtInApiLines = remoteLines
+            .filter { it.id.isNotBlank() && it.name.isNotBlank() && it.baseUrls.isNotEmpty() }
+            .distinctBy { it.id }
+        categoriesCache.clear()
+        moviesCache.clear()
+        detailsCache.clear()
+        return true
     }
 
     override suspend fun getCategories(apiLineId: String): List<Category> = withContext(Dispatchers.IO) {
@@ -424,6 +437,11 @@ private class TimedLruCache<T>(
     @Synchronized
     fun put(key: String, value: T, expiresAtMs: Long) {
         entries[key] = TimedCacheEntry(value = value, expiresAtMs = expiresAtMs)
+    }
+
+    @Synchronized
+    fun clear() {
+        entries.clear()
     }
 }
 
