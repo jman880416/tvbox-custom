@@ -48,6 +48,8 @@ class DefaultLiveRepository(
 }
 
 private val LIVE_SOURCE_URLS = listOf(
+    "https://raw.githubusercontent.com/jman880416/tv-live-source/main/live.m3u",
+    "https://cdn.jsdelivr.net/gh/jman880416/tv-live-source@main/live.m3u",
     "http://20.205.10.127:8787/tvbox/result.txt",
     "https://tv.iill.top/m3u/Gather",
 )
