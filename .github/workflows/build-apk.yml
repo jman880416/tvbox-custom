@@ -18,24 +18,39 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Verify preinstalled Android SDK
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          ls "$ANDROID_HOME/platforms" | head
-          ls "$ANDROID_HOME/build-tools" | head
-
       - name: Create local.properties
         run: echo "sdk.dir=$ANDROID_HOME" > local.properties
+
+      - name: Generate release signing key
+        run: |
+          mkdir -p signing
+          keytool -genkeypair -v \
+            -keystore signing/tvbox.jks \
+            -alias tvbox \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass tvbox123456 -keypass tvbox123456 \
+            -dname "CN=tvbox-custom, OU=tvbox, O=tvbox, L=NA, ST=NA, C=CN"
 
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
-      - name: Build debug APK
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+      - name: Build release APK
+        env:
+          TVBOX_RELEASE_STORE_FILE: signing/tvbox.jks
+          TVBOX_RELEASE_STORE_PASSWORD: tvbox123456
+          TVBOX_RELEASE_KEY_ALIAS: tvbox
+          TVBOX_RELEASE_KEY_PASSWORD: tvbox123456
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Rename APK
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/release/*.apk out/TVBoxLive.apk
+          ls -lh out/
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: tvbox-custom-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: out/TVBoxLive.apk
           retention-days: 90

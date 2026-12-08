@@ -44,8 +44,8 @@ android {
 
     defaultConfig {
         applicationId = "com.tvbox.app"
-        minSdk = 28
-        targetSdk = 36
+        minSdk = 21
+        targetSdk = 28
         versionCode = 10313
         versionName = "1.3.13"
         buildConfigField("String", "AI_API_KEY", aiApiKey.toBuildConfigString())
